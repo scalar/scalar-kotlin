@@ -36,7 +36,7 @@ class ScalarClientAsyncImpl(private val clientOptions: ClientOptions) : ScalarCl
         else
             clientOptions
                 .toBuilder()
-                .putHeader("User-Agent", "${javaClass.simpleName}/Kotlin ${getPackageVersion()}")
+                .putHeader("User-Agent", "ScalarAsync/Kotlin ${getPackageVersion()}")
                 .build()
 
     // Pass the original clientOptions so that this client sets its own User-Agent.
