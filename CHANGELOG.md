@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.0](https://github.com/scalar/scalar-kotlin/compare/v0.2.0...v0.3.0) (2026-12-04)
+
+
+### ⚠ BREAKING CHANGES
+
+* **api:** request-shape post /v1/docs/{}/publish body.commitSha — union in after only (review: direction-dependent; read the hunk)
+
+### Features
+
+* **api:** update SDK surface (2 changes) ([01f309c](https://github.com/scalar/scalar-kotlin/commit/01f309c8f68df1cca5d62557e1f39d713b94617a))
+* **api:** update SDK surface (3 changes) ([dddcecd](https://github.com/scalar/scalar-kotlin/commit/dddcecdc26752128a1d32bd626bd4d6c45842f93))
+* **api:** update SDK surface (3 changes) ([d291d56](https://github.com/scalar/scalar-kotlin/commit/d291d569f663fb4644b78ccc30aa37b6c2f80b55))
+
+
+### Chores
+
+* **api:** update generated SDK content ([ef9dc2f](https://github.com/scalar/scalar-kotlin/commit/ef9dc2fe88078200487894933d7da6e998eaf3d8))
+
 ## [0.2.0](https://github.com/scalar/scalar-kotlin/compare/v0.1.0...v0.2.0) (2026-11-25)
 
 
