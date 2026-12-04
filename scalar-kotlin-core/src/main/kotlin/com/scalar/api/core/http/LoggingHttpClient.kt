@@ -56,7 +56,7 @@ private constructor(
             try {
                 httpClient.execute(loggingRequest, requestOptions)
             } catch (e: Throwable) {
-                logFailure(e, Duration.between(before, OffsetDateTime.now(clock)))
+                logFailure(request, e, Duration.between(before, OffsetDateTime.now(clock)))
                 throw e
             }
 
@@ -75,7 +75,7 @@ private constructor(
             try {
                 httpClient.executeAsync(loggingRequest, requestOptions)
             } catch (e: Throwable) {
-                logFailure(e, Duration.between(before, OffsetDateTime.now(clock)))
+                logFailure(request, e, Duration.between(before, OffsetDateTime.now(clock)))
                 throw e
             }
 
@@ -90,7 +90,9 @@ private constructor(
 
         System.err.println(
             buildString {
-                append("--> ${request.method} ${request.url()}")
+                append(
+                    "--> ${request.method} ${requestLineUrl(request, redactUserinfo(request.url()))}",
+                )
                 request.body?.let {
                     val length = it.contentLength()
                     append(if (length >= 0) " ($length-byte body)" else " (unknown-length body)")
@@ -139,7 +141,7 @@ private constructor(
         return LoggingHttpResponse(response)
     }
 
-    private fun logFailure(error: Throwable, took: Duration) {
+    private fun logFailure(request: HttpRequest, error: Throwable, took: Duration) {
         if (!level.shouldLog(LogLevel.ERROR)) {
             return
         }
@@ -147,7 +149,15 @@ private constructor(
         System.err.println(
             buildString {
                 append("<-- !! ${error.javaClass.simpleName}")
-                error.message?.let { append(": $it") }
+                // When the pattern cannot mask the base URL's userinfo whole, the failure can
+                // quote a slice of it (`Invalid URL port: "pa"`, or the host OkHttp read from it)
+                // that no pattern recognises, so the message is withheld rather than guessed at.
+                error.message?.let {
+                    append(
+                        if (isWellFormedBaseUrl(request.baseUrl)) ": ${redactUserinfo(it)}"
+                        else ": $MALFORMED_BASE_URL_MESSAGE",
+                    )
+                }
                 append(" (${took.format()})")
             },
         )
@@ -615,3 +625,104 @@ private fun Duration.format(): String =
             }
         }
     }
+
+/**
+ * URL userinfo, `//user:password@`, which carries a credential whether or not the SDK sends any
+ * itself: a caller can put one in the base URL, and a connection failure's message repeats the URL.
+ *
+ * Only what the log prints is masked. The request keeps the userinfo it was given, since changing a
+ * URL the caller handed over would change where, and as whom, the request goes.
+ *
+ * The `//` may also be JSON-escaped as `\/\/`, which a JSON encoder that escapes slashes writes in
+ * a body; group 1 keeps whichever spelling matched, so the masked line reads as it was sent.
+ *
+ * The run takes in `@` and backtracks to the last one before the authority ends, because that is
+ * where a URL parser ends the userinfo: OkHttp reads `https://svc:p@ss@host` as user `svc`,
+ * password `p@ss`, and an email as the user name puts an `@` ahead of the password too. Stopping at
+ * the first `@` would print the rest of the password.
+ *
+ * The run stops at `"`, `<`, `>` and `\`, none of which userinfo can hold unencoded, as well as at
+ * whitespace and the URL's own delimiters. Body lines go through this too when the SDK masks a
+ * query credential, and without those stops a compact JSON line such as
+ * `{"homepage":"https://example.com","email":"ops@example.com"}` would match from one field's `//`
+ * to the next field's `@` and mask everything in between. `'` and `,` do not stop it: both are
+ * legal in userinfo, so a password holding one would be left in the log whole, and the `"` already
+ * ends a JSON field before its `,`.
+ */
+private val URL_USERINFO_PATTERN: Regex = Regex("(//|\\\\/\\\\/)[^/?#\\s\"<>\\\\]+@")
+
+/** What masked userinfo is replaced with: plain text, so a masked URL still reads as one. */
+private const val REDACTED_USERINFO = "REDACTED"
+
+/** Returns [text] with every URL userinfo in it masked. */
+private fun redactUserinfo(text: String): String =
+    URL_USERINFO_PATTERN.replace(text) { it.groupValues[1] + REDACTED_USERINFO + "@" }
+
+/**
+ * The scheme and authority of a URL: `scheme://`, then the authority up to the first `/`, `?` or
+ * `#`.
+ */
+private val URL_AUTHORITY_PATTERN: Regex = Regex("^[A-Za-z][A-Za-z0-9+.-]*://([^/?#]*)")
+
+/**
+ * A well-formed authority: optional userinfo ending at the last `@` (the host takes no `@`), then a
+ * host name or bracketed IPv6 address and an optional numeric port. Nothing in it may be whitespace
+ * or one of the characters [URL_USERINFO_PATTERN] stops at, so a URL this accepts is one that
+ * pattern masks whole.
+ */
+private val WELL_FORMED_AUTHORITY_PATTERN: Regex =
+    Regex("^([^\\s\"<>\\\\]*@)?(\\[[0-9A-Fa-f:.]+]|[^\\s\"<>\\\\:@\\[\\]]+)(:[0-9]*)?$")
+
+/**
+ * What a failure message on a [isWellFormedBaseUrl]-rejected base URL prints instead of its text.
+ */
+private const val MALFORMED_BASE_URL_MESSAGE =
+    "(message withheld: the base URL's credentials cannot be masked reliably)"
+
+/**
+ * Whether [baseUrl] has a scheme and an authority [URL_USERINFO_PATTERN] masks whole, with no `@`
+ * after that authority and no fragment.
+ *
+ * `false` for a URL with no scheme (`user:pass@host`), which has no `//` for the pattern to anchor
+ * on, and for userinfo holding a raw `/`, `?` or `#`: the authority stops there, so the pattern
+ * never reaches the `@`, whether the slice before it fails as a port (`http://user:pa/ss@host`,
+ * which a parser rejects) or happens to read as a host and port (`http://user:12/34@host`, or a
+ * token user name `https://dXNl/cjpw@host`, which OkHttp sends to that host). An `@` past the
+ * authority is the mark of all of them; it also turns away the rare base URL with an `@` in its
+ * path or query, whose request line is then masked more than it needs. A fragment is refused too: a
+ * base URL has no use for one, as paths go after it.
+ *
+ * Also `false` for a few URLs OkHttp does send, whose userinfo holds a space, `"`, `<` or `>` it
+ * percent-encodes: the pattern would stop there, so their failure messages are withheld as well,
+ * which costs a diagnostic rather than a credential. Surrounding whitespace, which OkHttp trims, is
+ * trimmed here.
+ */
+private fun isWellFormedBaseUrl(baseUrl: String): Boolean {
+    val trimmed = baseUrl.trim()
+    if ('#' in trimmed) return false
+    val match = URL_AUTHORITY_PATTERN.find(trimmed) ?: return false
+    if (trimmed.indexOf('@', match.range.last + 1) >= 0) return false
+    return WELL_FORMED_AUTHORITY_PATTERN.matches(match.groupValues[1])
+}
+
+/**
+ * The URL the request line prints: [url], already masked, when the base URL is well formed, and
+ * otherwise [url] with everything from after its `scheme://` (or from its start, with no scheme) up
+ * to its last `@` masked as userinfo.
+ *
+ * Nothing ends that run early, neither whitespace nor `?` nor `#`: a password can hold any of them
+ * in a base URL that does not parse (`http://svc:p#ss@host`), and the path and query `url()`
+ * appends are percent-encoded, so every raw `@` comes from the base URL. That over-masks a base URL
+ * with an `@` in its path or query, which costs nothing here: such a URL rarely reaches the
+ * network, and a parser-shaped guess at where its userinfo ends is exactly what fails on it.
+ */
+private fun requestLineUrl(request: HttpRequest, url: String): String {
+    if (isWellFormedBaseUrl(request.baseUrl)) return url
+    val start = URL_SCHEME_PREFIX_PATTERN.find(url)?.range?.last?.plus(1) ?: 0
+    val lastAt = url.lastIndexOf('@')
+    if (lastAt < start) return url
+    return url.substring(0, start) + REDACTED_USERINFO + url.substring(lastAt)
+}
+
+/** A leading `scheme://`. */
+private val URL_SCHEME_PREFIX_PATTERN: Regex = Regex("^[A-Za-z][A-Za-z0-9+.-]*://")
