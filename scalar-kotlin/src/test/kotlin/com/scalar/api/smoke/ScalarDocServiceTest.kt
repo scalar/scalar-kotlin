@@ -157,6 +157,9 @@ internal class ScalarDocServiceTest {
                             .repoUuid("{abcdef01-1234-4234-8234-123456789abc}")
                             .build(),
                     )
+                    .gitlabRepository(
+                        ScalarDocCreateProjectParams.GitlabRepository.builder().id(278964L).build(),
+                    )
                     .build()
             val scalarDoc = client.scalarDocs().createProject(params)
         }
