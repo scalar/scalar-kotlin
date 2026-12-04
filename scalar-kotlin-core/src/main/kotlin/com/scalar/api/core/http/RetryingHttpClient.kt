@@ -36,6 +36,9 @@ private constructor(
         // Don't send the current retry count in the headers if the caller set their own value.
         val shouldSendRetryCount = !modifiedRequest.headers.names().contains("X-Scalar-Retry-Count")
 
+        // A count on the request — set by the caller, or an operation's configured default —
+        // replaces the client's own for this call only.
+        val retryLimit = requestOptions.maxRetries ?: maxRetries
         var retries = 0
 
         while (true) {
@@ -50,13 +53,13 @@ private constructor(
             val response =
                 try {
                     val response = httpClient.execute(modifiedRequest, requestOptions)
-                    if (++retries > maxRetries || !shouldRetry(response)) {
+                    if (++retries > retryLimit || !shouldRetry(response)) {
                         return response
                     }
 
                     response
                 } catch (throwable: Throwable) {
-                    if (++retries > maxRetries || !shouldRetry(throwable)) {
+                    if (++retries > retryLimit || !shouldRetry(throwable)) {
                         throw throwable
                     }
 
@@ -79,6 +82,9 @@ private constructor(
         // Don't send the current retry count in the headers if the caller set their own value.
         val shouldSendRetryCount = !modifiedRequest.headers.names().contains("X-Scalar-Retry-Count")
 
+        // A count on the request — set by the caller, or an operation's configured default —
+        // replaces the client's own for this call only.
+        val retryLimit = requestOptions.maxRetries ?: maxRetries
         var retries = 0
 
         while (true) {
@@ -93,13 +99,13 @@ private constructor(
             val response =
                 try {
                     val response = httpClient.executeAsync(modifiedRequest, requestOptions)
-                    if (++retries > maxRetries || !shouldRetry(response)) {
+                    if (++retries > retryLimit || !shouldRetry(response)) {
                         return response
                     }
 
                     response
                 } catch (throwable: Throwable) {
-                    if (++retries > maxRetries || !shouldRetry(throwable)) {
+                    if (++retries > retryLimit || !shouldRetry(throwable)) {
                         throw throwable
                     }
 
@@ -128,8 +134,17 @@ private constructor(
 
     private fun idempotencyKey(): String = "scalar-kotlin-retry-${UUID.randomUUID()}"
 
+    /**
+     * Adds a generated idempotency key to every request except a `GET`, once per call, so each
+     * retry of that call resends the same key. A `GET` is already safe to repeat and gets none. A
+     * key the caller set is kept as is, on any method, `GET` included.
+     */
     private fun maybeAddIdempotencyHeader(request: HttpRequest): HttpRequest {
-        if (idempotencyHeader == null || request.headers.names().contains(idempotencyHeader)) {
+        if (
+            idempotencyHeader == null ||
+                request.method == HttpMethod.GET ||
+                request.headers.names().contains(idempotencyHeader)
+        ) {
             return request
         }
 
