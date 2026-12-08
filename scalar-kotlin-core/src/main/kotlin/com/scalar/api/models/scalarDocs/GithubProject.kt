@@ -36,6 +36,7 @@ import java.util.Objects
     "userInfoHookUrl",
     "privacyRevision",
     "repository",
+    "signInExpirySeconds",
     "typesenseId",
     "userInfoHookSecretUid",
 )
@@ -62,6 +63,7 @@ private constructor(
     private val userInfoHookUrl: JsonField<String>,
     private val privacyRevision: JsonField<String>,
     private val repository: JsonField<GithubProjectRepository>,
+    private val signInExpirySeconds: JsonField<Long>,
     private val typesenseId: JsonField<Double>,
     private val userInfoHookSecretUid: JsonField<String>,
     private val additionalProperties: MutableMap<String, JsonValue>,
@@ -115,6 +117,9 @@ private constructor(
         @JsonProperty("repository")
         @ExcludeMissing
         repository: JsonField<GithubProjectRepository> = JsonMissing.of(),
+        @JsonProperty("signInExpirySeconds")
+        @ExcludeMissing
+        signInExpirySeconds: JsonField<Long> = JsonMissing.of(),
         @JsonProperty("typesenseId")
         @ExcludeMissing
         typesenseId: JsonField<Double> = JsonMissing.of(),
@@ -142,6 +147,7 @@ private constructor(
         userInfoHookUrl,
         privacyRevision,
         repository,
+        signInExpirySeconds,
         typesenseId,
         userInfoHookSecretUid,
         mutableMapOf(),
@@ -268,6 +274,12 @@ private constructor(
      *   server responded with an unexpected value).
      */
     fun repository(): GithubProjectRepository? = repository.getNullable("repository")
+
+    /**
+     * @throws ScalarInvalidDataException if the JSON field has an unexpected type (e.g. if the
+     *   server responded with an unexpected value).
+     */
+    fun signInExpirySeconds(): Long? = signInExpirySeconds.getNullable("signInExpirySeconds")
 
     /**
      * @throws ScalarInvalidDataException if the JSON field has an unexpected type (e.g. if the
@@ -446,6 +458,16 @@ private constructor(
     fun _repository(): JsonField<GithubProjectRepository> = repository
 
     /**
+     * Returns the raw JSON value of [signInExpirySeconds].
+     *
+     * Unlike [signInExpirySeconds], this method doesn't throw if the JSON field has an unexpected
+     * type.
+     */
+    @JsonProperty("signInExpirySeconds")
+    @ExcludeMissing
+    fun _signInExpirySeconds(): JsonField<Long> = signInExpirySeconds
+
+    /**
      * Returns the raw JSON value of [typesenseId].
      *
      * Unlike [typesenseId], this method doesn't throw if the JSON field has an unexpected type.
@@ -527,6 +549,7 @@ private constructor(
         private var userInfoHookUrl: JsonField<String>? = null
         private var privacyRevision: JsonField<String> = JsonMissing.of()
         private var repository: JsonField<GithubProjectRepository> = JsonMissing.of()
+        private var signInExpirySeconds: JsonField<Long> = JsonMissing.of()
         private var typesenseId: JsonField<Double> = JsonMissing.of()
         private var userInfoHookSecretUid: JsonField<String> = JsonMissing.of()
         private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
@@ -552,6 +575,7 @@ private constructor(
             userInfoHookUrl = githubProject.userInfoHookUrl
             privacyRevision = githubProject.privacyRevision
             repository = githubProject.repository
+            signInExpirySeconds = githubProject.signInExpirySeconds
             typesenseId = githubProject.typesenseId
             userInfoHookSecretUid = githubProject.userInfoHookSecretUid
             additionalProperties = githubProject.additionalProperties.toMutableMap()
@@ -803,6 +827,28 @@ private constructor(
             this.repository = repository
         }
 
+        fun signInExpirySeconds(signInExpirySeconds: Long?) =
+            signInExpirySeconds(JsonField.ofNullable(signInExpirySeconds))
+
+        /**
+         * Alias for [Builder.signInExpirySeconds].
+         *
+         * This unboxed primitive overload exists for backwards compatibility.
+         */
+        fun signInExpirySeconds(signInExpirySeconds: Long) =
+            signInExpirySeconds(signInExpirySeconds as Long?)
+
+        /**
+         * Sets [Builder.signInExpirySeconds] to an arbitrary JSON value.
+         *
+         * You should usually call [Builder.signInExpirySeconds] with a well-typed [Long] value
+         * instead. This method is primarily for setting the field to an undocumented or not yet
+         * supported value.
+         */
+        fun signInExpirySeconds(signInExpirySeconds: JsonField<Long>) = apply {
+            this.signInExpirySeconds = signInExpirySeconds
+        }
+
         fun typesenseId(typesenseId: Double) = typesenseId(JsonField.of(typesenseId))
 
         /**
@@ -898,6 +944,7 @@ private constructor(
                 checkRequired("userInfoHookUrl", userInfoHookUrl),
                 privacyRevision,
                 repository,
+                signInExpirySeconds,
                 typesenseId,
                 userInfoHookSecretUid,
                 additionalProperties.toMutableMap(),
@@ -938,6 +985,7 @@ private constructor(
         userInfoHookUrl()
         privacyRevision()
         repository()?.validate()
+        signInExpirySeconds()
         typesenseId()
         userInfoHookSecretUid()
         validated = true
@@ -976,6 +1024,7 @@ private constructor(
             (if (userInfoHookUrl.asKnown() == null) 0 else 1) +
             (if (privacyRevision.asKnown() == null) 0 else 1) +
             (repository.asKnown()?.validity() ?: 0) +
+            (if (signInExpirySeconds.asKnown() == null) 0 else 1) +
             (if (typesenseId.asKnown() == null) 0 else 1) +
             (if (userInfoHookSecretUid.asKnown() == null) 0 else 1)
 
@@ -1005,6 +1054,7 @@ private constructor(
             userInfoHookUrl == other.userInfoHookUrl &&
             privacyRevision == other.privacyRevision &&
             repository == other.repository &&
+            signInExpirySeconds == other.signInExpirySeconds &&
             typesenseId == other.typesenseId &&
             userInfoHookSecretUid == other.userInfoHookSecretUid &&
             additionalProperties == other.additionalProperties
@@ -1032,6 +1082,7 @@ private constructor(
             userInfoHookUrl,
             privacyRevision,
             repository,
+            signInExpirySeconds,
             typesenseId,
             userInfoHookSecretUid,
             additionalProperties,
@@ -1041,5 +1092,5 @@ private constructor(
     override fun hashCode(): Int = hashCode
 
     override fun toString() =
-        "GithubProject{accessGroups=$accessGroups, activeDeployment=$activeDeployment, activeThemeId=$activeThemeId, agentEnabled=$agentEnabled, analyticsEnabled=$analyticsEnabled, chatInsightsEnabled=$chatInsightsEnabled, createdAt=$createdAt, isPrivate=$isPrivate, lastPublished=$lastPublished, lastPublishedUid=$lastPublishedUid, loginPortalUid=$loginPortalUid, name=$name, publishMessage=$publishMessage, publishStatus=$publishStatus, slug=$slug, uid=$uid, updatedAt=$updatedAt, userInfoHookUrl=$userInfoHookUrl, privacyRevision=$privacyRevision, repository=$repository, typesenseId=$typesenseId, userInfoHookSecretUid=$userInfoHookSecretUid, additionalProperties=$additionalProperties}"
+        "GithubProject{accessGroups=$accessGroups, activeDeployment=$activeDeployment, activeThemeId=$activeThemeId, agentEnabled=$agentEnabled, analyticsEnabled=$analyticsEnabled, chatInsightsEnabled=$chatInsightsEnabled, createdAt=$createdAt, isPrivate=$isPrivate, lastPublished=$lastPublished, lastPublishedUid=$lastPublishedUid, loginPortalUid=$loginPortalUid, name=$name, publishMessage=$publishMessage, publishStatus=$publishStatus, slug=$slug, uid=$uid, updatedAt=$updatedAt, userInfoHookUrl=$userInfoHookUrl, privacyRevision=$privacyRevision, repository=$repository, signInExpirySeconds=$signInExpirySeconds, typesenseId=$typesenseId, userInfoHookSecretUid=$userInfoHookSecretUid, additionalProperties=$additionalProperties}"
 }
