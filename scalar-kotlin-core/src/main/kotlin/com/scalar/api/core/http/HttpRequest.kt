@@ -47,10 +47,14 @@ private constructor(
 
     fun toBuilder(): Builder = Builder().from(this)
 
-    // `baseUrl` is printed with its userinfo masked: a caller can put `user:password@` in it, and
-    // this string reaches logs and exception messages. The request itself keeps the URL as given.
+    // Each value is printed through the logging client's printed-URL redaction: a caller can put
+    // `user:password@` or a credential query parameter in the base URL, and a path segment can hold
+    // a
+    // URL; `headers` and `queryParams` mask their own values. Value by value rather than over the
+    // whole string, where a credential value would run on through the `]` and `,` that follow it.
+    // The request itself keeps every value as given.
     override fun toString(): String =
-        "HttpRequest{method=$method, baseUrl=${redactUserinfo(baseUrl)}, pathSegments=$pathSegments, headers=$headers, queryParams=$queryParams, body=$body}"
+        "HttpRequest{method=$method, baseUrl=${redactPrintedUrls(printableBaseUrl(baseUrl))}, pathSegments=${pathSegments.map(::redactPrintedUrls)}, headers=$headers, queryParams=$queryParams, body=$body}"
 
     companion object {
         fun builder() = Builder()
@@ -177,18 +181,3 @@ private constructor(
             )
     }
 }
-
-/**
- * URL userinfo, `//user:password@`, up to the last `@` before the authority ends, where a URL
- * parser ends it (a password or an email user name can hold an `@`). A private copy of the logging
- * client's pattern rather than a shared `internal` function, since the Java dialect would publish a
- * top-level one as a static method callers can see.
- */
-private val URL_USERINFO_PATTERN: Regex = Regex("(//|\\\\/\\\\/)[^/?#\\s\"<>\\\\]+@")
-
-/** What masked userinfo is replaced with, as in the logging client. */
-private const val REDACTED_USERINFO = "REDACTED"
-
-/** Returns [text] with every URL userinfo in it masked. */
-private fun redactUserinfo(text: String): String =
-    URL_USERINFO_PATTERN.replace(text) { it.groupValues[1] + REDACTED_USERINFO + "@" }

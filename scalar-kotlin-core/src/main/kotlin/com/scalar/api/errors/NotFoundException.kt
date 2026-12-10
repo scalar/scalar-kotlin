@@ -5,12 +5,12 @@ package com.scalar.api.errors
 import com.scalar.api.core.JsonValue
 import com.scalar.api.core.checkRequired
 import com.scalar.api.core.http.Headers
-import com.scalar.api.core.jsonMapper
+import com.scalar.api.core.http.printableJson
 
 class NotFoundException
 private constructor(private val headers: Headers, private val body: JsonValue, cause: Throwable?) :
     ScalarServiceException(
-        "404: ${if (body.isMissing()) "Unknown" else jsonMapper().writeValueAsString(body)}",
+        "404: ${if (body.isMissing()) "Unknown" else printableJson(body)}",
         cause,
     ) {
 
