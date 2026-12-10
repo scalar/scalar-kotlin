@@ -124,6 +124,7 @@ class Headers private constructor(private val map: Map<String, List<String>>, va
         return other is Headers && map == other.map
     }
 
+    // Any other value goes through the printed-URL redaction: it can hold a URL with a credential.
     override fun toString(): String =
-        "Headers{map=${map.mapValues { (name, values) -> if (name in REDACTED_HEADERS) values.map { "██" } else values }}}"
+        "Headers{map=${map.mapValues { (name, values) -> if (name in REDACTED_HEADERS) values.map { "██" } else values.map(::redactPrintedUrls) }}}"
 }
