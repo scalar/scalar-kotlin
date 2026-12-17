@@ -2,18 +2,16 @@
 
 package com.scalar.api.models.teams
 
-import com.fasterxml.jackson.annotation.JsonAnyGetter
-import com.fasterxml.jackson.annotation.JsonAnySetter
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.scalar.api.core.ExcludeMissing
 import com.scalar.api.core.JsonField
 import com.scalar.api.core.JsonMissing
+import com.scalar.api.core.JsonModel
+import com.scalar.api.core.JsonModelBuilder
 import com.scalar.api.core.JsonValue
 import com.scalar.api.core.checkRequired
 import com.scalar.api.errors.ScalarInvalidDataException
-import java.util.Collections
-import java.util.Objects
 
 @com.fasterxml.jackson.annotation.JsonPropertyOrder("name", "slug", "theme", "uid", "imageUri")
 class Team
@@ -24,8 +22,8 @@ private constructor(
     private val theme: JsonField<String>,
     private val uid: JsonField<String>,
     private val imageUri: JsonField<String>,
-    private val additionalProperties: MutableMap<String, JsonValue>,
-) {
+    additionalProperties: MutableMap<String, JsonValue>,
+) : JsonModel(additionalProperties) {
 
     @JsonCreator
     private constructor(
@@ -101,16 +99,6 @@ private constructor(
      */
     @JsonProperty("imageUri") @ExcludeMissing fun _imageUri(): JsonField<String> = imageUri
 
-    @JsonAnySetter
-    private fun putAdditionalProperty(key: String, value: JsonValue) {
-        additionalProperties.put(key, value)
-    }
-
-    @JsonAnyGetter
-    @ExcludeMissing
-    fun _additionalProperties(): Map<String, JsonValue> =
-        Collections.unmodifiableMap(additionalProperties)
-
     fun toBuilder() = Builder().from(this)
 
     companion object {
@@ -130,14 +118,13 @@ private constructor(
     }
 
     /** A builder for [Team]. */
-    class Builder internal constructor() {
+    class Builder internal constructor() : JsonModelBuilder<Builder>() {
 
         private var name: JsonField<String>? = null
         private var slug: JsonField<String>? = null
         private var theme: JsonField<String>? = null
         private var uid: JsonField<String>? = null
         private var imageUri: JsonField<String> = JsonMissing.of()
-        private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
         internal fun from(team: Team) = apply {
             name = team.name
@@ -198,24 +185,22 @@ private constructor(
          */
         fun imageUri(imageUri: JsonField<String>) = apply { this.imageUri = imageUri }
 
-        fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
-            this.additionalProperties.clear()
-            putAllAdditionalProperties(additionalProperties)
-        }
+        final override fun additionalProperties(
+            additionalProperties: Map<String, JsonValue>,
+        ): Builder = super.additionalProperties(additionalProperties)
 
-        fun putAdditionalProperty(key: String, value: JsonValue) = apply {
-            additionalProperties.put(key, value)
-        }
+        final override fun putAdditionalProperty(key: String, value: JsonValue): Builder =
+            super.putAdditionalProperty(key, value)
 
-        fun putAllAdditionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
-            this.additionalProperties.putAll(additionalProperties)
-        }
+        final override fun putAllAdditionalProperties(
+            additionalProperties: Map<String, JsonValue>,
+        ): Builder = super.putAllAdditionalProperties(additionalProperties)
 
-        fun removeAdditionalProperty(key: String) = apply { additionalProperties.remove(key) }
+        final override fun removeAdditionalProperty(key: String): Builder =
+            super.removeAdditionalProperty(key)
 
-        fun removeAllAdditionalProperties(keys: Set<String>) = apply {
-            keys.forEach(::removeAdditionalProperty)
-        }
+        final override fun removeAllAdditionalProperties(keys: Set<String>): Builder =
+            super.removeAllAdditionalProperties(keys)
 
         /**
          * Returns an immutable instance of [Team].
@@ -243,36 +228,15 @@ private constructor(
             )
     }
 
-    private var validated: Boolean = false
-
-    /**
-     * Validates that the types of all values in this object match their expected types recursively.
-     *
-     * This method is _not_ forwards compatible with new types from the API for existing fields.
-     *
-     * @throws ScalarInvalidDataException if any value type in this object doesn't match its
-     *   expected type.
-     */
-    fun validate(): Team = apply {
-        if (validated) {
-            return@apply
+    final override fun validate(): Team = apply {
+        validateOnce {
+            name()
+            slug()
+            theme()
+            uid()
+            imageUri()
         }
-
-        name()
-        slug()
-        theme()
-        uid()
-        imageUri()
-        validated = true
     }
-
-    fun isValid(): Boolean =
-        try {
-            validate()
-            true
-        } catch (e: ScalarInvalidDataException) {
-            false
-        }
 
     /**
      * Returns a score indicating how many valid values are contained in this object recursively.
@@ -286,25 +250,8 @@ private constructor(
             (if (uid.asKnown() == null) 0 else 1) +
             (if (imageUri.asKnown() == null) 0 else 1)
 
-    override fun equals(other: Any?): Boolean {
-        if (this === other) {
-            return true
-        }
-
-        return other is Team &&
-            name == other.name &&
-            slug == other.slug &&
-            theme == other.theme &&
-            uid == other.uid &&
-            imageUri == other.imageUri &&
-            additionalProperties == other.additionalProperties
-    }
-
-    private val hashCode: Int by lazy {
-        Objects.hash(name, slug, theme, uid, imageUri, additionalProperties)
-    }
-
-    override fun hashCode(): Int = hashCode
+    internal override fun jsonModelFields(unit: kotlin.Unit) =
+        arrayOf<Any?>(name, slug, theme, uid, imageUri, additionalProperties)
 
     override fun toString() =
         "Team{name=$name, slug=$slug, theme=$theme, uid=$uid, imageUri=$imageUri, additionalProperties=$additionalProperties}"

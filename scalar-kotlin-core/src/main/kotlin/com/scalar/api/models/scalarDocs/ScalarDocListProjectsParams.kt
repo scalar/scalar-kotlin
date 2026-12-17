@@ -7,13 +7,20 @@ import com.scalar.api.core.http.Headers
 import com.scalar.api.core.http.QueryParams
 import java.util.Objects
 
-/** List every docs project on the team. */
+/**
+ * List the docs projects on the team, a page of 50 at a time unless `limit` says otherwise: send
+ * the `nextCursor` of a page as `cursor` to get the next one.
+ */
 class ScalarDocListProjectsParams
 private constructor(
+    private val cursor: String?,
     private val limit: Long?,
     private val additionalHeaders: Headers,
     private val additionalQueryParams: QueryParams,
 ) : Params {
+
+    /** The `nextCursor` of the previous page, to continue after it. */
+    fun cursor(): String? = cursor
 
     fun limit(): Long? = limit
 
@@ -38,15 +45,20 @@ private constructor(
     /** A builder for [ScalarDocListProjectsParams]. */
     class Builder internal constructor() {
 
+        private var cursor: String? = null
         private var limit: Long? = null
         private var additionalHeaders: Headers.Builder = Headers.builder()
         private var additionalQueryParams: QueryParams.Builder = QueryParams.builder()
 
         internal fun from(scalarDocListProjectsParams: ScalarDocListProjectsParams) = apply {
+            cursor = scalarDocListProjectsParams.cursor
             limit = scalarDocListProjectsParams.limit
             additionalHeaders = scalarDocListProjectsParams.additionalHeaders.toBuilder()
             additionalQueryParams = scalarDocListProjectsParams.additionalQueryParams.toBuilder()
         }
+
+        /** The `nextCursor` of the previous page, to continue after it. */
+        fun cursor(cursor: String?) = apply { this.cursor = cursor }
 
         fun limit(limit: Long?) = apply { this.limit = limit }
 
@@ -162,6 +174,7 @@ private constructor(
          */
         fun build(): ScalarDocListProjectsParams =
             ScalarDocListProjectsParams(
+                cursor,
                 limit,
                 additionalHeaders.build(),
                 additionalQueryParams.build(),
@@ -173,6 +186,7 @@ private constructor(
     override fun _queryParams(): QueryParams =
         QueryParams.builder()
             .apply {
+                cursor?.let { put("cursor", it) }
                 limit?.let { put("limit", it.toString()) }
                 putAll(additionalQueryParams)
             }
@@ -184,13 +198,15 @@ private constructor(
         }
 
         return other is ScalarDocListProjectsParams &&
+            cursor == other.cursor &&
             limit == other.limit &&
             additionalHeaders == other.additionalHeaders &&
             additionalQueryParams == other.additionalQueryParams
     }
 
-    override fun hashCode(): Int = Objects.hash(limit, additionalHeaders, additionalQueryParams)
+    override fun hashCode(): Int =
+        Objects.hash(cursor, limit, additionalHeaders, additionalQueryParams)
 
     override fun toString() =
-        "ScalarDocListProjectsParams{limit=$limit, additionalHeaders=$additionalHeaders, additionalQueryParams=$additionalQueryParams}"
+        "ScalarDocListProjectsParams{cursor=$cursor, limit=$limit, additionalHeaders=$additionalHeaders, additionalQueryParams=$additionalQueryParams}"
 }

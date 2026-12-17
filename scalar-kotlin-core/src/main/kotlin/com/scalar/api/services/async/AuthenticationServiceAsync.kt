@@ -32,7 +32,10 @@ interface AuthenticationServiceAsync {
         requestOptions: RequestOptions = RequestOptions.none(),
     ): AuthenticationExchangePersonalTokenResponse
 
-    /** Get the authenticated user, including their available teams and theme. */
+    /**
+     * Get the authenticated user, including their available teams and theme, and the team and role
+     * this token acts with.
+     */
     suspend fun listCurrentUser(
         params: AuthenticationListCurrentUserParams = AuthenticationListCurrentUserParams.none(),
         requestOptions: RequestOptions = RequestOptions.none(),
