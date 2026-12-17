@@ -155,7 +155,10 @@ interface ScalarDocServiceAsync {
     ): ScalarDocListProjectDomainStatusResponse =
         listProjectDomainStatus(slug, ScalarDocListProjectDomainStatusParams.none(), requestOptions)
 
-    /** List every docs project on the team. */
+    /**
+     * List the docs projects on the team, a page of 50 at a time unless `limit` says otherwise:
+     * send the `nextCursor` of a page as `cursor` to get the next one.
+     */
     suspend fun listProjects(
         params: ScalarDocListProjectsParams = ScalarDocListProjectsParams.none(),
         requestOptions: RequestOptions = RequestOptions.none(),
@@ -186,7 +189,10 @@ interface ScalarDocServiceAsync {
     ): ScalarDocPublishGuideResponse =
         publishGuide(slug, ScalarDocPublishGuideParams.none(), requestOptions)
 
-    /** Start a build and deploy. The returned `publishUid` identifies the publish record. */
+    /**
+     * Start a build and deploy of the tracked branch, of `commitSha`, or of the archive uploaded as
+     * `uploadUid`. The returned `publishUid` identifies the publish record.
+     */
     suspend fun publishProject(
         slug: String,
         params: ScalarDocPublishProjectParams = ScalarDocPublishProjectParams.none(),
