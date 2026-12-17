@@ -10,6 +10,8 @@ import com.scalar.api.core.Enum
 import com.scalar.api.core.ExcludeMissing
 import com.scalar.api.core.JsonField
 import com.scalar.api.core.JsonMissing
+import com.scalar.api.core.JsonModel
+import com.scalar.api.core.JsonModelBuilder
 import com.scalar.api.core.JsonValue
 import com.scalar.api.core.Params
 import com.scalar.api.core.checkRequired
@@ -1030,8 +1032,8 @@ private constructor(
     private constructor(
         private val installationId: JsonField<Long>,
         private val repoId: JsonField<Long>,
-        private val additionalProperties: MutableMap<String, JsonValue>,
-    ) {
+        additionalProperties: MutableMap<String, JsonValue>,
+    ) : JsonModel(additionalProperties) {
 
         @JsonCreator
         private constructor(
@@ -1070,16 +1072,6 @@ private constructor(
          */
         @JsonProperty("repoId") @ExcludeMissing fun _repoId(): JsonField<Long> = repoId
 
-        @JsonAnySetter
-        private fun putAdditionalProperty(key: String, value: JsonValue) {
-            additionalProperties.put(key, value)
-        }
-
-        @JsonAnyGetter
-        @ExcludeMissing
-        fun _additionalProperties(): Map<String, JsonValue> =
-            Collections.unmodifiableMap(additionalProperties)
-
         fun toBuilder() = Builder().from(this)
 
         companion object {
@@ -1097,11 +1089,10 @@ private constructor(
         }
 
         /** A builder for [GithubRepository]. */
-        class Builder internal constructor() {
+        class Builder internal constructor() : JsonModelBuilder<Builder>() {
 
             private var installationId: JsonField<Long>? = null
             private var repoId: JsonField<Long>? = null
-            private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
             internal fun from(githubRepository: GithubRepository) = apply {
                 installationId = githubRepository.installationId
@@ -1133,24 +1124,22 @@ private constructor(
              */
             fun repoId(repoId: JsonField<Long>) = apply { this.repoId = repoId }
 
-            fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
-                this.additionalProperties.clear()
-                putAllAdditionalProperties(additionalProperties)
-            }
+            final override fun additionalProperties(
+                additionalProperties: Map<String, JsonValue>,
+            ): Builder = super.additionalProperties(additionalProperties)
 
-            fun putAdditionalProperty(key: String, value: JsonValue) = apply {
-                additionalProperties.put(key, value)
-            }
+            final override fun putAdditionalProperty(key: String, value: JsonValue): Builder =
+                super.putAdditionalProperty(key, value)
 
-            fun putAllAdditionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
-                this.additionalProperties.putAll(additionalProperties)
-            }
+            final override fun putAllAdditionalProperties(
+                additionalProperties: Map<String, JsonValue>,
+            ): Builder = super.putAllAdditionalProperties(additionalProperties)
 
-            fun removeAdditionalProperty(key: String) = apply { additionalProperties.remove(key) }
+            final override fun removeAdditionalProperty(key: String): Builder =
+                super.removeAdditionalProperty(key)
 
-            fun removeAllAdditionalProperties(keys: Set<String>) = apply {
-                keys.forEach(::removeAdditionalProperty)
-            }
+            final override fun removeAllAdditionalProperties(keys: Set<String>): Builder =
+                super.removeAllAdditionalProperties(keys)
 
             /**
              * Returns an immutable instance of [GithubRepository].
@@ -1173,34 +1162,12 @@ private constructor(
                 )
         }
 
-        private var validated: Boolean = false
-
-        /**
-         * Validates that the types of all values in this object match their expected types
-         * recursively.
-         *
-         * This method is _not_ forwards compatible with new types from the API for existing fields.
-         *
-         * @throws ScalarInvalidDataException if any value type in this object doesn't match its
-         *   expected type.
-         */
-        fun validate(): GithubRepository = apply {
-            if (validated) {
-                return@apply
+        final override fun validate(): GithubRepository = apply {
+            validateOnce {
+                installationId()
+                repoId()
             }
-
-            installationId()
-            repoId()
-            validated = true
         }
-
-        fun isValid(): Boolean =
-            try {
-                validate()
-                true
-            } catch (e: ScalarInvalidDataException) {
-                false
-            }
 
         /**
          * Returns a score indicating how many valid values are contained in this object
@@ -1212,22 +1179,8 @@ private constructor(
             (if (installationId.asKnown() == null) 0 else 1) +
                 (if (repoId.asKnown() == null) 0 else 1)
 
-        override fun equals(other: Any?): Boolean {
-            if (this === other) {
-                return true
-            }
-
-            return other is GithubRepository &&
-                installationId == other.installationId &&
-                repoId == other.repoId &&
-                additionalProperties == other.additionalProperties
-        }
-
-        private val hashCode: Int by lazy {
-            Objects.hash(installationId, repoId, additionalProperties)
-        }
-
-        override fun hashCode(): Int = hashCode
+        internal override fun jsonModelFields(unit: kotlin.Unit) =
+            arrayOf<Any?>(installationId, repoId, additionalProperties)
 
         override fun toString() =
             "GithubRepository{installationId=$installationId, repoId=$repoId, additionalProperties=$additionalProperties}"
@@ -1239,8 +1192,8 @@ private constructor(
     private constructor(
         private val repoUuid: JsonField<String>,
         private val workspaceUuid: JsonField<String>,
-        private val additionalProperties: MutableMap<String, JsonValue>,
-    ) {
+        additionalProperties: MutableMap<String, JsonValue>,
+    ) : JsonModel(additionalProperties) {
 
         @JsonCreator
         private constructor(
@@ -1281,16 +1234,6 @@ private constructor(
         @ExcludeMissing
         fun _workspaceUuid(): JsonField<String> = workspaceUuid
 
-        @JsonAnySetter
-        private fun putAdditionalProperty(key: String, value: JsonValue) {
-            additionalProperties.put(key, value)
-        }
-
-        @JsonAnyGetter
-        @ExcludeMissing
-        fun _additionalProperties(): Map<String, JsonValue> =
-            Collections.unmodifiableMap(additionalProperties)
-
         fun toBuilder() = Builder().from(this)
 
         companion object {
@@ -1308,11 +1251,10 @@ private constructor(
         }
 
         /** A builder for [BitbucketRepository]. */
-        class Builder internal constructor() {
+        class Builder internal constructor() : JsonModelBuilder<Builder>() {
 
             private var repoUuid: JsonField<String>? = null
             private var workspaceUuid: JsonField<String>? = null
-            private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
             internal fun from(bitbucketRepository: BitbucketRepository) = apply {
                 repoUuid = bitbucketRepository.repoUuid
@@ -1344,24 +1286,22 @@ private constructor(
                 this.workspaceUuid = workspaceUuid
             }
 
-            fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
-                this.additionalProperties.clear()
-                putAllAdditionalProperties(additionalProperties)
-            }
+            final override fun additionalProperties(
+                additionalProperties: Map<String, JsonValue>,
+            ): Builder = super.additionalProperties(additionalProperties)
 
-            fun putAdditionalProperty(key: String, value: JsonValue) = apply {
-                additionalProperties.put(key, value)
-            }
+            final override fun putAdditionalProperty(key: String, value: JsonValue): Builder =
+                super.putAdditionalProperty(key, value)
 
-            fun putAllAdditionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
-                this.additionalProperties.putAll(additionalProperties)
-            }
+            final override fun putAllAdditionalProperties(
+                additionalProperties: Map<String, JsonValue>,
+            ): Builder = super.putAllAdditionalProperties(additionalProperties)
 
-            fun removeAdditionalProperty(key: String) = apply { additionalProperties.remove(key) }
+            final override fun removeAdditionalProperty(key: String): Builder =
+                super.removeAdditionalProperty(key)
 
-            fun removeAllAdditionalProperties(keys: Set<String>) = apply {
-                keys.forEach(::removeAdditionalProperty)
-            }
+            final override fun removeAllAdditionalProperties(keys: Set<String>): Builder =
+                super.removeAllAdditionalProperties(keys)
 
             /**
              * Returns an immutable instance of [BitbucketRepository].
@@ -1384,34 +1324,12 @@ private constructor(
                 )
         }
 
-        private var validated: Boolean = false
-
-        /**
-         * Validates that the types of all values in this object match their expected types
-         * recursively.
-         *
-         * This method is _not_ forwards compatible with new types from the API for existing fields.
-         *
-         * @throws ScalarInvalidDataException if any value type in this object doesn't match its
-         *   expected type.
-         */
-        fun validate(): BitbucketRepository = apply {
-            if (validated) {
-                return@apply
+        final override fun validate(): BitbucketRepository = apply {
+            validateOnce {
+                repoUuid()
+                workspaceUuid()
             }
-
-            repoUuid()
-            workspaceUuid()
-            validated = true
         }
-
-        fun isValid(): Boolean =
-            try {
-                validate()
-                true
-            } catch (e: ScalarInvalidDataException) {
-                false
-            }
 
         /**
          * Returns a score indicating how many valid values are contained in this object
@@ -1423,22 +1341,8 @@ private constructor(
             (if (repoUuid.asKnown() == null) 0 else 1) +
                 (if (workspaceUuid.asKnown() == null) 0 else 1)
 
-        override fun equals(other: Any?): Boolean {
-            if (this === other) {
-                return true
-            }
-
-            return other is BitbucketRepository &&
-                repoUuid == other.repoUuid &&
-                workspaceUuid == other.workspaceUuid &&
-                additionalProperties == other.additionalProperties
-        }
-
-        private val hashCode: Int by lazy {
-            Objects.hash(repoUuid, workspaceUuid, additionalProperties)
-        }
-
-        override fun hashCode(): Int = hashCode
+        internal override fun jsonModelFields(unit: kotlin.Unit) =
+            arrayOf<Any?>(repoUuid, workspaceUuid, additionalProperties)
 
         override fun toString() =
             "BitbucketRepository{repoUuid=$repoUuid, workspaceUuid=$workspaceUuid, additionalProperties=$additionalProperties}"
@@ -1449,8 +1353,8 @@ private constructor(
     @JsonCreator(mode = JsonCreator.Mode.DISABLED)
     private constructor(
         private val id: JsonField<Long>,
-        private val additionalProperties: MutableMap<String, JsonValue>,
-    ) {
+        additionalProperties: MutableMap<String, JsonValue>,
+    ) : JsonModel(additionalProperties) {
 
         @JsonCreator
         private constructor(
@@ -1470,16 +1374,6 @@ private constructor(
          */
         @JsonProperty("id") @ExcludeMissing fun _id(): JsonField<Long> = id
 
-        @JsonAnySetter
-        private fun putAdditionalProperty(key: String, value: JsonValue) {
-            additionalProperties.put(key, value)
-        }
-
-        @JsonAnyGetter
-        @ExcludeMissing
-        fun _additionalProperties(): Map<String, JsonValue> =
-            Collections.unmodifiableMap(additionalProperties)
-
         fun toBuilder() = Builder().from(this)
 
         companion object {
@@ -1496,10 +1390,9 @@ private constructor(
         }
 
         /** A builder for [GitlabRepository]. */
-        class Builder internal constructor() {
+        class Builder internal constructor() : JsonModelBuilder<Builder>() {
 
             private var id: JsonField<Long>? = null
-            private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
             internal fun from(gitlabRepository: GitlabRepository) = apply {
                 id = gitlabRepository.id
@@ -1517,24 +1410,22 @@ private constructor(
              */
             fun id(id: JsonField<Long>) = apply { this.id = id }
 
-            fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
-                this.additionalProperties.clear()
-                putAllAdditionalProperties(additionalProperties)
-            }
+            final override fun additionalProperties(
+                additionalProperties: Map<String, JsonValue>,
+            ): Builder = super.additionalProperties(additionalProperties)
 
-            fun putAdditionalProperty(key: String, value: JsonValue) = apply {
-                additionalProperties.put(key, value)
-            }
+            final override fun putAdditionalProperty(key: String, value: JsonValue): Builder =
+                super.putAdditionalProperty(key, value)
 
-            fun putAllAdditionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
-                this.additionalProperties.putAll(additionalProperties)
-            }
+            final override fun putAllAdditionalProperties(
+                additionalProperties: Map<String, JsonValue>,
+            ): Builder = super.putAllAdditionalProperties(additionalProperties)
 
-            fun removeAdditionalProperty(key: String) = apply { additionalProperties.remove(key) }
+            final override fun removeAdditionalProperty(key: String): Builder =
+                super.removeAdditionalProperty(key)
 
-            fun removeAllAdditionalProperties(keys: Set<String>) = apply {
-                keys.forEach(::removeAdditionalProperty)
-            }
+            final override fun removeAllAdditionalProperties(keys: Set<String>): Builder =
+                super.removeAllAdditionalProperties(keys)
 
             /**
              * Returns an immutable instance of [GitlabRepository].
@@ -1552,33 +1443,11 @@ private constructor(
                 GitlabRepository(checkRequired("id", id), additionalProperties.toMutableMap())
         }
 
-        private var validated: Boolean = false
-
-        /**
-         * Validates that the types of all values in this object match their expected types
-         * recursively.
-         *
-         * This method is _not_ forwards compatible with new types from the API for existing fields.
-         *
-         * @throws ScalarInvalidDataException if any value type in this object doesn't match its
-         *   expected type.
-         */
-        fun validate(): GitlabRepository = apply {
-            if (validated) {
-                return@apply
+        final override fun validate(): GitlabRepository = apply {
+            validateOnce {
+                id()
             }
-
-            id()
-            validated = true
         }
-
-        fun isValid(): Boolean =
-            try {
-                validate()
-                true
-            } catch (e: ScalarInvalidDataException) {
-                false
-            }
 
         /**
          * Returns a score indicating how many valid values are contained in this object
@@ -1588,19 +1457,8 @@ private constructor(
          */
         internal fun validity(): Int = (if (id.asKnown() == null) 0 else 1)
 
-        override fun equals(other: Any?): Boolean {
-            if (this === other) {
-                return true
-            }
-
-            return other is GitlabRepository &&
-                id == other.id &&
-                additionalProperties == other.additionalProperties
-        }
-
-        private val hashCode: Int by lazy { Objects.hash(id, additionalProperties) }
-
-        override fun hashCode(): Int = hashCode
+        internal override fun jsonModelFields(unit: kotlin.Unit) =
+            arrayOf<Any?>(id, additionalProperties)
 
         override fun toString() =
             "GitlabRepository{id=$id, additionalProperties=$additionalProperties}"

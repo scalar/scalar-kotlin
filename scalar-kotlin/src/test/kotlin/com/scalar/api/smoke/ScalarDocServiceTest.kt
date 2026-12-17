@@ -108,7 +108,11 @@ internal class ScalarDocServiceTest {
             "listProjects",
             "/v1/docs",
         ) { client ->
-            val params = ScalarDocListProjectsParams.builder().limit(20L).build()
+            val params =
+                ScalarDocListProjectsParams.builder()
+                    .cursor("UakgbKJ5m9gl0JDMbcJqL")
+                    .limit(20L)
+                    .build()
             val scalarDoc = client.scalarDocs().listProjects(params)
         }
     }
@@ -256,6 +260,7 @@ internal class ScalarDocServiceTest {
                 ScalarDocPublishProjectParams.builder()
                     .slug("acme-docs")
                     .commitSha(ScalarDocPublishProjectParams.CommitSha.ofString(""))
+                    .uploadUid("x")
                     .preview(false)
                     .configPath("scalar.config.json")
                     .build()
