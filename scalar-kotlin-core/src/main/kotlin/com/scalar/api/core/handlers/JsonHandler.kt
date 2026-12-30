@@ -7,7 +7,9 @@ import com.fasterxml.jackson.module.kotlin.jacksonTypeRef
 import com.scalar.api.core.http.HttpResponse
 import com.scalar.api.core.http.HttpResponse.Handler
 import com.scalar.api.core.http.boundedBody
+import com.scalar.api.core.isTimeout
 import com.scalar.api.errors.ScalarInvalidDataException
+import com.scalar.api.errors.ScalarTimeoutException
 
 internal inline fun <reified T> jsonHandler(jsonMapper: JsonMapper): Handler<T> =
     object : Handler<T> {
@@ -16,6 +18,9 @@ internal inline fun <reified T> jsonHandler(jsonMapper: JsonMapper): Handler<T> 
                 // Bounded: a body is parsed whole, so its size is the memory it costs.
                 return jsonMapper.readValue(response.boundedBody(), jacksonTypeRef())
             } catch (e: Exception) {
+                // A timeout while the body is read is the request's, not a malformed body: the
+                // whole-call timeout covers reading the body too.
+                if (isTimeout(e)) throw ScalarTimeoutException("Request timed out", e)
                 throw ScalarInvalidDataException("Error reading response", e)
             }
         }
