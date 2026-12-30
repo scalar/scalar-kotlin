@@ -38,7 +38,13 @@ internal class SdkServiceTest {
             "list",
             "/v1/sdks",
         ) { client ->
-            val params = SdkListParams.builder().limit(20L).build()
+            val params =
+                SdkListParams.builder()
+                    .cursor("UakgbKJ5m9gl0JDMbcJqL")
+                    .namespace("acme")
+                    .slug("acme-api")
+                    .limit(20L)
+                    .build()
             val sdk = client.sdks().list(params)
         }
     }
@@ -165,6 +171,7 @@ internal class SdkServiceTest {
                     .version("1.2.0")
                     .customCodeRef("scalar-next")
                     .languages(listOf(SdkBuildParams.Language.TYPESCRIPT))
+                    .config("{\"targets\":{\"typescript\":{\"packageName\":\"@acme/sdk\"}}}")
                     .build()
             val sdk = client.sdks().build(params)
         }

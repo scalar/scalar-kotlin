@@ -2,35 +2,37 @@
 
 package com.scalar.api.models.scalarDocs
 
-import com.fasterxml.jackson.annotation.JsonAnyGetter
-import com.fasterxml.jackson.annotation.JsonAnySetter
 import com.fasterxml.jackson.annotation.JsonCreator
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.scalar.api.core.ExcludeMissing
 import com.scalar.api.core.JsonField
 import com.scalar.api.core.JsonMissing
+import com.scalar.api.core.JsonModel
+import com.scalar.api.core.JsonModelBuilder
 import com.scalar.api.core.JsonValue
 import com.scalar.api.core.checkKnown
 import com.scalar.api.core.checkRequired
 import com.scalar.api.core.toImmutable
 import com.scalar.api.errors.ScalarInvalidDataException
-import java.util.Collections
-import java.util.Objects
 
-@com.fasterxml.jackson.annotation.JsonPropertyOrder("data", "hasMore")
+@com.fasterxml.jackson.annotation.JsonPropertyOrder("data", "hasMore", "nextCursor")
 class ScalarDocListProjectsResponse
 @JsonCreator(mode = JsonCreator.Mode.DISABLED)
 private constructor(
     private val data: JsonField<List<DocsProject>>,
     private val hasMore: JsonField<Boolean>,
-    private val additionalProperties: MutableMap<String, JsonValue>,
-) {
+    private val nextCursor: JsonField<String>,
+    additionalProperties: MutableMap<String, JsonValue>,
+) : JsonModel(additionalProperties) {
 
     @JsonCreator
     private constructor(
         @JsonProperty("data") @ExcludeMissing data: JsonField<List<DocsProject>> = JsonMissing.of(),
         @JsonProperty("hasMore") @ExcludeMissing hasMore: JsonField<Boolean> = JsonMissing.of(),
-    ) : this(data, hasMore, mutableMapOf())
+        @JsonProperty("nextCursor")
+        @ExcludeMissing
+        nextCursor: JsonField<String> = JsonMissing.of(),
+    ) : this(data, hasMore, nextCursor, mutableMapOf())
 
     /**
      * @throws ScalarInvalidDataException if the JSON field has an unexpected type or is
@@ -43,6 +45,14 @@ private constructor(
      *   unexpectedly missing or null (e.g. if the server responded with an unexpected value).
      */
     fun hasMore(): Boolean = hasMore.getRequired("hasMore")
+
+    /**
+     * Send as `cursor` to get the next page. Null when this is the last page.
+     *
+     * @throws ScalarInvalidDataException if the JSON field has an unexpected type (e.g. if the
+     *   server responded with an unexpected value).
+     */
+    fun nextCursor(): String? = nextCursor.getNullable("nextCursor")
 
     /**
      * Returns the raw JSON value of [data].
@@ -58,15 +68,12 @@ private constructor(
      */
     @JsonProperty("hasMore") @ExcludeMissing fun _hasMore(): JsonField<Boolean> = hasMore
 
-    @JsonAnySetter
-    private fun putAdditionalProperty(key: String, value: JsonValue) {
-        additionalProperties.put(key, value)
-    }
-
-    @JsonAnyGetter
-    @ExcludeMissing
-    fun _additionalProperties(): Map<String, JsonValue> =
-        Collections.unmodifiableMap(additionalProperties)
+    /**
+     * Returns the raw JSON value of [nextCursor].
+     *
+     * Unlike [nextCursor], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    @JsonProperty("nextCursor") @ExcludeMissing fun _nextCursor(): JsonField<String> = nextCursor
 
     fun toBuilder() = Builder().from(this)
 
@@ -80,21 +87,23 @@ private constructor(
          * ```kotlin
          * .data()
          * .hasMore()
+         * .nextCursor()
          * ```
          */
         fun builder() = Builder()
     }
 
     /** A builder for [ScalarDocListProjectsResponse]. */
-    class Builder internal constructor() {
+    class Builder internal constructor() : JsonModelBuilder<Builder>() {
 
         private var data: JsonField<MutableList<DocsProject>>? = null
         private var hasMore: JsonField<Boolean>? = null
-        private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
+        private var nextCursor: JsonField<String>? = null
 
         internal fun from(scalarDocListProjectsResponse: ScalarDocListProjectsResponse) = apply {
             data = scalarDocListProjectsResponse.data.map { it.toMutableList() }
             hasMore = scalarDocListProjectsResponse.hasMore
+            nextCursor = scalarDocListProjectsResponse.nextCursor
             additionalProperties = scalarDocListProjectsResponse.additionalProperties.toMutableMap()
         }
 
@@ -133,24 +142,34 @@ private constructor(
          */
         fun hasMore(hasMore: JsonField<Boolean>) = apply { this.hasMore = hasMore }
 
-        fun additionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
-            this.additionalProperties.clear()
-            putAllAdditionalProperties(additionalProperties)
-        }
+        /** Send as `cursor` to get the next page. Null when this is the last page. */
+        fun nextCursor(nextCursor: String?) = nextCursor(JsonField.ofNullable(nextCursor))
 
-        fun putAdditionalProperty(key: String, value: JsonValue) = apply {
-            additionalProperties.put(key, value)
-        }
+        /**
+         * Sets [Builder.nextCursor] to an arbitrary JSON value.
+         *
+         * You should usually call [Builder.nextCursor] with a well-typed [String] value instead.
+         * This method is primarily for setting the field to an undocumented or not yet supported
+         * value.
+         */
+        fun nextCursor(nextCursor: JsonField<String>) = apply { this.nextCursor = nextCursor }
 
-        fun putAllAdditionalProperties(additionalProperties: Map<String, JsonValue>) = apply {
-            this.additionalProperties.putAll(additionalProperties)
-        }
+        final override fun additionalProperties(
+            additionalProperties: Map<String, JsonValue>,
+        ): Builder = super.additionalProperties(additionalProperties)
 
-        fun removeAdditionalProperty(key: String) = apply { additionalProperties.remove(key) }
+        final override fun putAdditionalProperty(key: String, value: JsonValue): Builder =
+            super.putAdditionalProperty(key, value)
 
-        fun removeAllAdditionalProperties(keys: Set<String>) = apply {
-            keys.forEach(::removeAdditionalProperty)
-        }
+        final override fun putAllAdditionalProperties(
+            additionalProperties: Map<String, JsonValue>,
+        ): Builder = super.putAllAdditionalProperties(additionalProperties)
+
+        final override fun removeAdditionalProperty(key: String): Builder =
+            super.removeAdditionalProperty(key)
+
+        final override fun removeAllAdditionalProperties(keys: Set<String>): Builder =
+            super.removeAllAdditionalProperties(keys)
 
         /**
          * Returns an immutable instance of [ScalarDocListProjectsResponse].
@@ -161,6 +180,7 @@ private constructor(
          * ```kotlin
          * .data()
          * .hasMore()
+         * .nextCursor()
          * ```
          *
          * @throws IllegalStateException if any required field is unset.
@@ -169,37 +189,18 @@ private constructor(
             ScalarDocListProjectsResponse(
                 checkRequired("data", data).map { it.toImmutable() },
                 checkRequired("hasMore", hasMore),
+                checkRequired("nextCursor", nextCursor),
                 additionalProperties.toMutableMap(),
             )
     }
 
-    private var validated: Boolean = false
-
-    /**
-     * Validates that the types of all values in this object match their expected types recursively.
-     *
-     * This method is _not_ forwards compatible with new types from the API for existing fields.
-     *
-     * @throws ScalarInvalidDataException if any value type in this object doesn't match its
-     *   expected type.
-     */
-    fun validate(): ScalarDocListProjectsResponse = apply {
-        if (validated) {
-            return@apply
+    final override fun validate(): ScalarDocListProjectsResponse = apply {
+        validateOnce {
+            data().forEach { it.validate() }
+            hasMore()
+            nextCursor()
         }
-
-        data().forEach { it.validate() }
-        hasMore()
-        validated = true
     }
-
-    fun isValid(): Boolean =
-        try {
-            validate()
-            true
-        } catch (e: ScalarInvalidDataException) {
-            false
-        }
 
     /**
      * Returns a score indicating how many valid values are contained in this object recursively.
@@ -208,23 +209,12 @@ private constructor(
      */
     internal fun validity(): Int =
         (data.asKnown()?.sumOf { it.validity().toInt() } ?: 0) +
-            (if (hasMore.asKnown() == null) 0 else 1)
+            (if (hasMore.asKnown() == null) 0 else 1) +
+            (if (nextCursor.asKnown() == null) 0 else 1)
 
-    override fun equals(other: Any?): Boolean {
-        if (this === other) {
-            return true
-        }
-
-        return other is ScalarDocListProjectsResponse &&
-            data == other.data &&
-            hasMore == other.hasMore &&
-            additionalProperties == other.additionalProperties
-    }
-
-    private val hashCode: Int by lazy { Objects.hash(data, hasMore, additionalProperties) }
-
-    override fun hashCode(): Int = hashCode
+    internal override fun jsonModelFields(unit: kotlin.Unit) =
+        arrayOf<Any?>(data, hasMore, nextCursor, additionalProperties)
 
     override fun toString() =
-        "ScalarDocListProjectsResponse{data=$data, hasMore=$hasMore, additionalProperties=$additionalProperties}"
+        "ScalarDocListProjectsResponse{data=$data, hasMore=$hasMore, nextCursor=$nextCursor, additionalProperties=$additionalProperties}"
 }

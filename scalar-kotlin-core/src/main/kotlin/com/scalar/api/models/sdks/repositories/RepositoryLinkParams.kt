@@ -23,7 +23,7 @@ import java.util.Objects
  * Link an existing language target to a GitHub repository accessible through the Scalar GitHub App.
  * Requires team edit permission and a paid SDK automation plan. Native delivery writes at the
  * repository root; use a separate repository for each target. Directory fields are unsupported.
- * Linking can immediately sync the current build under automatic promotion; pass promotion: manual
+ * Linking can immediately sync the current build under an automatic policy; pass promotion: manual
  * to hold it back. If GitHub access is missing, connect GitHub and grant the App access in Scalar
  * Dashboard before retrying.
  */
@@ -34,15 +34,6 @@ private constructor(
     private val additionalHeaders: Headers,
     private val additionalQueryParams: QueryParams,
 ) : Params {
-
-    /**
-     * Release promote branch. Platform-managed branches such as scalar-next and scalar-generated
-     * are reserved.
-     *
-     * @throws ScalarInvalidDataException if the JSON field has an unexpected type or is
-     *   unexpectedly missing or null (e.g. if the server responded with an unexpected value).
-     */
-    fun baseBranch(): String = body.baseBranch()
 
     /**
      * @throws ScalarInvalidDataException if the JSON field has an unexpected type or is
@@ -57,13 +48,25 @@ private constructor(
     fun repositoryId(): Long = body.repositoryId()
 
     /**
+     * Release promote branch, which cannot be a platform-managed one such as scalar-next or
+     * scalar-generated; omit to keep the branch the config declares, or `main` when it declares
+     * none or a platform-managed one.
+     *
+     * @throws ScalarInvalidDataException if the JSON field has an unexpected type (e.g. if the
+     *   server responded with an unexpected value).
+     */
+    fun baseBranch(): String? = body.baseBranch()
+
+    /**
      * @throws ScalarInvalidDataException if the JSON field has an unexpected type (e.g. if the
      *   server responded with an unexpected value).
      */
     fun prereleaseType(): String? = body.prereleaseType()
 
     /**
-     * Controls when a build becomes current and syncs to GitHub. Omit to preserve the saved policy.
+     * Controls when a build becomes current and syncs to GitHub. The target follows the team's
+     * production policy unless it sets its own; a value equal to the team's is not stored. Omit to
+     * keep the current setting.
      *
      * @throws ScalarInvalidDataException if the JSON field has an unexpected type (e.g. if the
      *   server responded with an unexpected value).
@@ -71,13 +74,6 @@ private constructor(
     fun promotion(): Promotion? = body.promotion()
 
     fun uid(): String? = uid
-
-    /**
-     * Returns the raw JSON value of [baseBranch].
-     *
-     * Unlike [baseBranch], this method doesn't throw if the JSON field has an unexpected type.
-     */
-    fun _baseBranch(): JsonField<String> = body._baseBranch()
 
     /**
      * Returns the raw JSON value of [language].
@@ -92,6 +88,13 @@ private constructor(
      * Unlike [repositoryId], this method doesn't throw if the JSON field has an unexpected type.
      */
     fun _repositoryId(): JsonField<Long> = body._repositoryId()
+
+    /**
+     * Returns the raw JSON value of [baseBranch].
+     *
+     * Unlike [baseBranch], this method doesn't throw if the JSON field has an unexpected type.
+     */
+    fun _baseBranch(): JsonField<String> = body._baseBranch()
 
     /**
      * Returns the raw JSON value of [prereleaseType].
@@ -124,7 +127,6 @@ private constructor(
          *
          * The following fields are required:
          * ```kotlin
-         * .baseBranch()
          * .language()
          * .repositoryId()
          * ```
@@ -154,28 +156,13 @@ private constructor(
          *
          * This is generally only useful if you are already constructing the body separately.
          * Otherwise, it's more convenient to use the top-level setters instead:
-         * - [baseBranch]
          * - [language]
          * - [repositoryId]
+         * - [baseBranch]
          * - [prereleaseType]
          * - [promotion]
          */
         fun body(body: Body) = apply { this.body = body.toBuilder() }
-
-        /**
-         * Release promote branch. Platform-managed branches such as scalar-next and
-         * scalar-generated are reserved.
-         */
-        fun baseBranch(baseBranch: String) = apply { body.baseBranch(baseBranch) }
-
-        /**
-         * Sets [Builder.baseBranch] to an arbitrary JSON value.
-         *
-         * You should usually call [Builder.baseBranch] with a well-typed [String] value instead.
-         * This method is primarily for setting the field to an undocumented or not yet supported
-         * value.
-         */
-        fun baseBranch(baseBranch: JsonField<String>) = apply { body.baseBranch(baseBranch) }
 
         fun language(language: Language) = apply { body.language(language) }
 
@@ -199,6 +186,22 @@ private constructor(
          */
         fun repositoryId(repositoryId: JsonField<Long>) = apply { body.repositoryId(repositoryId) }
 
+        /**
+         * Release promote branch, which cannot be a platform-managed one such as scalar-next or
+         * scalar-generated; omit to keep the branch the config declares, or `main` when it declares
+         * none or a platform-managed one.
+         */
+        fun baseBranch(baseBranch: String) = apply { body.baseBranch(baseBranch) }
+
+        /**
+         * Sets [Builder.baseBranch] to an arbitrary JSON value.
+         *
+         * You should usually call [Builder.baseBranch] with a well-typed [String] value instead.
+         * This method is primarily for setting the field to an undocumented or not yet supported
+         * value.
+         */
+        fun baseBranch(baseBranch: JsonField<String>) = apply { body.baseBranch(baseBranch) }
+
         fun prereleaseType(prereleaseType: String) = apply { body.prereleaseType(prereleaseType) }
 
         /**
@@ -213,8 +216,9 @@ private constructor(
         }
 
         /**
-         * Controls when a build becomes current and syncs to GitHub. Omit to preserve the saved
-         * policy.
+         * Controls when a build becomes current and syncs to GitHub. The target follows the team's
+         * production policy unless it sets its own; a value equal to the team's is not stored. Omit
+         * to keep the current setting.
          */
         fun promotion(promotion: Promotion) = apply { body.promotion(promotion) }
 
@@ -351,7 +355,6 @@ private constructor(
          *
          * The following fields are required:
          * ```kotlin
-         * .baseBranch()
          * .language()
          * .repositoryId()
          * ```
@@ -380,18 +383,18 @@ private constructor(
     override fun _queryParams(): QueryParams = additionalQueryParams
 
     @com.fasterxml.jackson.annotation.JsonPropertyOrder(
-        "baseBranch",
         "language",
         "repositoryId",
+        "baseBranch",
         "prereleaseType",
         "promotion",
     )
     class Body
     @JsonCreator(mode = JsonCreator.Mode.DISABLED)
     private constructor(
-        private val baseBranch: JsonField<String>,
         private val language: JsonField<Language>,
         private val repositoryId: JsonField<Long>,
+        private val baseBranch: JsonField<String>,
         private val prereleaseType: JsonField<String>,
         private val promotion: JsonField<Promotion>,
         private val additionalProperties: MutableMap<String, JsonValue>,
@@ -399,31 +402,22 @@ private constructor(
 
         @JsonCreator
         private constructor(
-            @JsonProperty("baseBranch")
-            @ExcludeMissing
-            baseBranch: JsonField<String> = JsonMissing.of(),
             @JsonProperty("language")
             @ExcludeMissing
             language: JsonField<Language> = JsonMissing.of(),
             @JsonProperty("repositoryId")
             @ExcludeMissing
             repositoryId: JsonField<Long> = JsonMissing.of(),
+            @JsonProperty("baseBranch")
+            @ExcludeMissing
+            baseBranch: JsonField<String> = JsonMissing.of(),
             @JsonProperty("prereleaseType")
             @ExcludeMissing
             prereleaseType: JsonField<String> = JsonMissing.of(),
             @JsonProperty("promotion")
             @ExcludeMissing
             promotion: JsonField<Promotion> = JsonMissing.of(),
-        ) : this(baseBranch, language, repositoryId, prereleaseType, promotion, mutableMapOf())
-
-        /**
-         * Release promote branch. Platform-managed branches such as scalar-next and
-         * scalar-generated are reserved.
-         *
-         * @throws ScalarInvalidDataException if the JSON field has an unexpected type or is
-         *   unexpectedly missing or null (e.g. if the server responded with an unexpected value).
-         */
-        fun baseBranch(): String = baseBranch.getRequired("baseBranch")
+        ) : this(language, repositoryId, baseBranch, prereleaseType, promotion, mutableMapOf())
 
         /**
          * @throws ScalarInvalidDataException if the JSON field has an unexpected type or is
@@ -438,28 +432,30 @@ private constructor(
         fun repositoryId(): Long = repositoryId.getRequired("repositoryId")
 
         /**
+         * Release promote branch, which cannot be a platform-managed one such as scalar-next or
+         * scalar-generated; omit to keep the branch the config declares, or `main` when it declares
+         * none or a platform-managed one.
+         *
+         * @throws ScalarInvalidDataException if the JSON field has an unexpected type (e.g. if the
+         *   server responded with an unexpected value).
+         */
+        fun baseBranch(): String? = baseBranch.getNullable("baseBranch")
+
+        /**
          * @throws ScalarInvalidDataException if the JSON field has an unexpected type (e.g. if the
          *   server responded with an unexpected value).
          */
         fun prereleaseType(): String? = prereleaseType.getNullable("prereleaseType")
 
         /**
-         * Controls when a build becomes current and syncs to GitHub. Omit to preserve the saved
-         * policy.
+         * Controls when a build becomes current and syncs to GitHub. The target follows the team's
+         * production policy unless it sets its own; a value equal to the team's is not stored. Omit
+         * to keep the current setting.
          *
          * @throws ScalarInvalidDataException if the JSON field has an unexpected type (e.g. if the
          *   server responded with an unexpected value).
          */
         fun promotion(): Promotion? = promotion.getNullable("promotion")
-
-        /**
-         * Returns the raw JSON value of [baseBranch].
-         *
-         * Unlike [baseBranch], this method doesn't throw if the JSON field has an unexpected type.
-         */
-        @JsonProperty("baseBranch")
-        @ExcludeMissing
-        fun _baseBranch(): JsonField<String> = baseBranch
 
         /**
          * Returns the raw JSON value of [language].
@@ -477,6 +473,15 @@ private constructor(
         @JsonProperty("repositoryId")
         @ExcludeMissing
         fun _repositoryId(): JsonField<Long> = repositoryId
+
+        /**
+         * Returns the raw JSON value of [baseBranch].
+         *
+         * Unlike [baseBranch], this method doesn't throw if the JSON field has an unexpected type.
+         */
+        @JsonProperty("baseBranch")
+        @ExcludeMissing
+        fun _baseBranch(): JsonField<String> = baseBranch
 
         /**
          * Returns the raw JSON value of [prereleaseType].
@@ -516,7 +521,6 @@ private constructor(
              *
              * The following fields are required:
              * ```kotlin
-             * .baseBranch()
              * .language()
              * .repositoryId()
              * ```
@@ -527,36 +531,21 @@ private constructor(
         /** A builder for [Body]. */
         class Builder internal constructor() {
 
-            private var baseBranch: JsonField<String>? = null
             private var language: JsonField<Language>? = null
             private var repositoryId: JsonField<Long>? = null
+            private var baseBranch: JsonField<String> = JsonMissing.of()
             private var prereleaseType: JsonField<String> = JsonMissing.of()
             private var promotion: JsonField<Promotion> = JsonMissing.of()
             private var additionalProperties: MutableMap<String, JsonValue> = mutableMapOf()
 
             internal fun from(body: Body) = apply {
-                baseBranch = body.baseBranch
                 language = body.language
                 repositoryId = body.repositoryId
+                baseBranch = body.baseBranch
                 prereleaseType = body.prereleaseType
                 promotion = body.promotion
                 additionalProperties = body.additionalProperties.toMutableMap()
             }
-
-            /**
-             * Release promote branch. Platform-managed branches such as scalar-next and
-             * scalar-generated are reserved.
-             */
-            fun baseBranch(baseBranch: String) = baseBranch(JsonField.of(baseBranch))
-
-            /**
-             * Sets [Builder.baseBranch] to an arbitrary JSON value.
-             *
-             * You should usually call [Builder.baseBranch] with a well-typed [String] value
-             * instead. This method is primarily for setting the field to an undocumented or not yet
-             * supported value.
-             */
-            fun baseBranch(baseBranch: JsonField<String>) = apply { this.baseBranch = baseBranch }
 
             fun language(language: Language) = language(JsonField.of(language))
 
@@ -582,6 +571,22 @@ private constructor(
                 this.repositoryId = repositoryId
             }
 
+            /**
+             * Release promote branch, which cannot be a platform-managed one such as scalar-next or
+             * scalar-generated; omit to keep the branch the config declares, or `main` when it
+             * declares none or a platform-managed one.
+             */
+            fun baseBranch(baseBranch: String) = baseBranch(JsonField.of(baseBranch))
+
+            /**
+             * Sets [Builder.baseBranch] to an arbitrary JSON value.
+             *
+             * You should usually call [Builder.baseBranch] with a well-typed [String] value
+             * instead. This method is primarily for setting the field to an undocumented or not yet
+             * supported value.
+             */
+            fun baseBranch(baseBranch: JsonField<String>) = apply { this.baseBranch = baseBranch }
+
             fun prereleaseType(prereleaseType: String) =
                 prereleaseType(JsonField.of(prereleaseType))
 
@@ -597,8 +602,9 @@ private constructor(
             }
 
             /**
-             * Controls when a build becomes current and syncs to GitHub. Omit to preserve the saved
-             * policy.
+             * Controls when a build becomes current and syncs to GitHub. The target follows the
+             * team's production policy unless it sets its own; a value equal to the team's is not
+             * stored. Omit to keep the current setting.
              */
             fun promotion(promotion: Promotion) = promotion(JsonField.of(promotion))
 
@@ -637,7 +643,6 @@ private constructor(
              *
              * The following fields are required:
              * ```kotlin
-             * .baseBranch()
              * .language()
              * .repositoryId()
              * ```
@@ -646,9 +651,9 @@ private constructor(
              */
             fun build(): Body =
                 Body(
-                    checkRequired("baseBranch", baseBranch),
                     checkRequired("language", language),
                     checkRequired("repositoryId", repositoryId),
+                    baseBranch,
                     prereleaseType,
                     promotion,
                     additionalProperties.toMutableMap(),
@@ -671,9 +676,9 @@ private constructor(
                 return@apply
             }
 
-            baseBranch()
             language().validate()
             repositoryId()
+            baseBranch()
             prereleaseType()
             promotion()?.validate()
             validated = true
@@ -694,9 +699,9 @@ private constructor(
          * Used for best match union deserialization.
          */
         internal fun validity(): Int =
-            (if (baseBranch.asKnown() == null) 0 else 1) +
-                (language.asKnown()?.validity() ?: 0) +
+            (language.asKnown()?.validity() ?: 0) +
                 (if (repositoryId.asKnown() == null) 0 else 1) +
+                (if (baseBranch.asKnown() == null) 0 else 1) +
                 (if (prereleaseType.asKnown() == null) 0 else 1) +
                 (promotion.asKnown()?.validity() ?: 0)
 
@@ -706,9 +711,9 @@ private constructor(
             }
 
             return other is Body &&
-                baseBranch == other.baseBranch &&
                 language == other.language &&
                 repositoryId == other.repositoryId &&
+                baseBranch == other.baseBranch &&
                 prereleaseType == other.prereleaseType &&
                 promotion == other.promotion &&
                 additionalProperties == other.additionalProperties
@@ -716,9 +721,9 @@ private constructor(
 
         private val hashCode: Int by lazy {
             Objects.hash(
-                baseBranch,
                 language,
                 repositoryId,
+                baseBranch,
                 prereleaseType,
                 promotion,
                 additionalProperties,
@@ -728,7 +733,7 @@ private constructor(
         override fun hashCode(): Int = hashCode
 
         override fun toString() =
-            "Body{baseBranch=$baseBranch, language=$language, repositoryId=$repositoryId, prereleaseType=$prereleaseType, promotion=$promotion, additionalProperties=$additionalProperties}"
+            "Body{language=$language, repositoryId=$repositoryId, baseBranch=$baseBranch, prereleaseType=$prereleaseType, promotion=$promotion, additionalProperties=$additionalProperties}"
     }
 
     class Language @JsonCreator private constructor(private val value: JsonField<String>) : Enum {
@@ -932,7 +937,9 @@ private constructor(
     }
 
     /**
-     * Controls when a build becomes current and syncs to GitHub. Omit to preserve the saved policy.
+     * Controls when a build becomes current and syncs to GitHub. The target follows the team's
+     * production policy unless it sets its own; a value equal to the team's is not stored. Omit to
+     * keep the current setting.
      */
     class Promotion @JsonCreator private constructor(private val value: JsonField<String>) : Enum {
 
