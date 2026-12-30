@@ -217,6 +217,7 @@ internal class ScalarDocServiceTest {
                     .activeThemeId("UakgbKJ5m9gl0JDMbcJqL")
                     .agentEnabled(true)
                     .analyticsEnabled(true)
+                    .promotion(ScalarDocUpdateProjectParams.Promotion.MANUAL)
                     .build()
             val scalarDoc = client.scalarDocs().updateProject(params)
         }

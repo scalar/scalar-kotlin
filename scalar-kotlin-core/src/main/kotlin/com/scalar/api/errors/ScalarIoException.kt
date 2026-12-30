@@ -2,5 +2,6 @@
 
 package com.scalar.api.errors
 
-class ScalarIoException(message: String? = null, cause: Throwable? = null) :
+/** An IO failure: the request could not be sent, or its response could not be read. */
+open class ScalarIoException(message: String? = null, cause: Throwable? = null) :
     ScalarException(message, cause)
